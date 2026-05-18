@@ -1,0 +1,75 @@
+.git/
+.github/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Go
+bin/
+obj/
+vendor/
+go.sum
+polyscan
+*.exe
+*.dll
+
+# Rust
+target/
+Cargo.lock
+*.rlib
+*.rmeta
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# Build artifacts
+dist/
+*.o
+*.a
+*.so
+
+# Test files
+*.test
+coverage.out
+*.prof
+
+# Logs
+*.log
+logs/
+
+# Reports
+*.html
+*.xml
+report.md
+report.csv
+results.json
+report.json
+
+# OS
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+
+# Temp files
+*.tmp
+temp/

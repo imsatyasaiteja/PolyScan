@@ -1,0 +1,196 @@
+rules:
+  - id: python-command-injection-os-system
+    name: Command Injection via os.system()
+    description: |
+      os.system() is dangerous because it spawns a shell. If user input is used,
+      attackers can inject arbitrary commands.
+    severity: CRITICAL
+    cwe: CWE-78
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: os.system($X)
+          - pattern: os.popen($X)
+          - pattern: os.popen2($X)
+          - pattern: os.popen3($X)
+          - pattern: os.popen4($X)
+    condition: patterns
+    message: |
+      Potential command injection detected. Use subprocess.run() with shell=False instead.
+      Example: subprocess.run([cmd, arg], shell=False)
+    
+  - id: python-sql-injection-string-concat
+    name: SQL Injection via String Concatenation
+    description: |
+      SQL queries constructed via string concatenation are vulnerable to injection attacks.
+      User input can break out of the query context.
+    severity: CRITICAL
+    cwe: CWE-89
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: |
+              sql = $STR + $USER_INPUT
+              cursor.execute(sql)
+          - pattern: |
+              query = "SELECT * FROM " + $TABLE + " WHERE " + $USER_INPUT
+    condition: patterns
+    message: |
+      SQL injection detected. Use parameterized queries instead.
+      Example: cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+
+  - id: python-pickle-deserialization
+    name: Unsafe Pickle Deserialization
+    description: |
+      pickle.loads() on untrusted data can lead to arbitrary code execution.
+      Pickle allows execution of arbitrary Python code during deserialization.
+    severity: CRITICAL
+    cwe: CWE-502
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: pickle.loads($UNTRUSTED_INPUT)
+          - pattern: pickle.load($FILE)
+    condition: patterns
+    message: |
+      Unsafe deserialization with pickle detected. Use safer formats like JSON.
+      Or use pickle with restricted access control and signing.
+
+  - id: python-template-injection-jinja2
+    name: Template Injection in Jinja2
+    description: |
+      Rendering user-controlled input as Jinja2 templates allows expression injection
+      and potential code execution.
+    severity: HIGH
+    cwe: CWE-1336
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: render_template_string($USER_INPUT)
+          - pattern: Template($USER_INPUT).render()
+    condition: patterns
+    message: |
+      Template injection detected. Use template inheritance and avoid rendering user input.
+      Keep templates in files, not user input.
+
+  - id: python-path-traversal
+    name: Path Traversal
+    description: |
+      User input is used directly in file operations without validation,
+      allowing access to arbitrary files.
+    severity: HIGH
+    cwe: CWE-22
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: open($USER_INPUT)
+          - pattern: open($USER_INPUT, $MODE)
+          - pattern: os.path.join($BASE, $USER_INPUT)
+    condition: patterns
+    message: |
+      Path traversal vulnerability detected. Validate and sanitize file paths.
+      Use os.path.abspath() and check if it's within allowed directory.
+
+  - id: python-weak-crypto
+    name: Weak Cryptographic Algorithm
+    description: |
+      MD5 and SHA1 are cryptographically broken. Use SHA256 or stronger.
+    severity: MEDIUM
+    cwe: CWE-327
+    languages:
+      - python
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5($INPUT)
+          - pattern: hashlib.sha1($INPUT)
+          - pattern: hashlib.sha($INPUT)
+    condition: patterns
+    message: |
+      Weak hash function detected. Use SHA256 or stronger algorithms.
+      Example: hashlib.sha256(data).hexdigest()
+
+  - id: javascript-unsafe-eval
+    name: Unsafe use of eval()
+    description: |
+      eval() executes arbitrary JavaScript code. If input is not properly validated,
+      attackers can inject malicious code.
+    severity: CRITICAL
+    cwe: CWE-95
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: eval($CODE)
+          - pattern: new Function($CODE)($ARGS)
+          - pattern: window.eval($CODE)
+    condition: patterns
+    message: |
+      Unsafe eval() detected. Use JSON.parse() for JSON, Function constructor with caution,
+      or use a sandboxed environment.
+
+  - id: javascript-prototype-pollution
+    name: Prototype Pollution
+    description: |
+      Object.assign() or spread operator without proper validation can pollute
+      the Object prototype.
+    severity: HIGH
+    cwe: CWE-400
+    languages:
+      - javascript
+      - typescript
+    patterns:
+      - pattern-either:
+          - pattern: Object.assign($OBJ, $USER_INPUT)
+          - pattern: "{ ...$USER_INPUT }"
+    condition: patterns
+    message: |
+      Potential prototype pollution. Validate input and avoid merging user objects into prototypes.
+
+  - id: hardcoded-secrets
+    name: Hardcoded Secrets
+    description: |
+      API keys, passwords, and tokens should not be hardcoded.
+      Store them in environment variables or secret management systems.
+    severity: CRITICAL
+    cwe: CWE-798
+    languages:
+      - python
+      - javascript
+      - go
+    patterns:
+      - pattern-either:
+          - pattern: $KEY = "sk_live_"$VALUE
+          - pattern: $KEY = "ghp_"$VALUE
+          - pattern: $KEY = "AKIA"$VALUE
+    condition: patterns
+    message: |
+      Hardcoded secret detected. Move to environment variables or secrets manager.
+      Use: os.environ.get('API_KEY')
+
+  - id: ai-prompt-injection
+    name: Prompt Injection Vulnerability
+    description: |
+      User input is directly concatenated into LLM prompts without proper escaping,
+      allowing prompt injection attacks.
+    severity: HIGH
+    cwe: CWE-94
+    languages:
+      - python
+      - javascript
+    patterns:
+      - pattern-either:
+          - pattern: |
+              prompt = "..." + $USER_INPUT
+              openai.ChatCompletion.create(messages=[..., {"role": "user", "content": prompt}])
+          - pattern: |
+              system_prompt = "..." + $USER_INPUT
+    condition: patterns
+    message: |
+      Prompt injection risk detected. Use templating with proper escaping.
+      Separate system prompts from user input.
